@@ -1130,6 +1130,8 @@ function renderCalc() {
   if (!hint.dataset.ust) hint.dataset.ust = hint.innerHTML;
   hint.innerHTML = topicMeta && topicMeta.category === "m4-kennzahlen"
     ? "<strong>Merksatz:</strong> Quoten und Intensitäten ÷ Bilanzsumme, Liquidität ÷ kurzfristiges FK, Deckungsgrad ÷ Anlagevermögen. Wareneinsatz = AB + Einkäufe − SB, Umschlagshäufigkeit = Wareneinsatz ÷ Ø Lagerbestand, Lagerdauer = 360 ÷ Umschlagshäufigkeit."
+    : topicMeta && topicMeta.category === "bs-klausur"
+    ? "<strong>Merksatz:</strong> Andler: q = Wurzel(2 × Jahresbedarf × Bestellkosten ÷ (Einstandspreis × Lagerkostensatz)). Ø Lagerbestand = Bestellmenge ÷ 2. Bezugspreis = Listenpreis − Rabatt − Skonto + Bezugskosten. Meldebestand = Tagesabsatz × Lieferzeit + Mindestbestand."
     : hint.dataset.ust;
   $("#calcText").textContent = c.situation;
   $("#calcFields").innerHTML = c.fields.map((f, i) => "<label>" + escapeHtml(f.label) + (f.options
