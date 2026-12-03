@@ -351,7 +351,10 @@ document.querySelectorAll(".mode-btn").forEach(btn => {
     btn.classList.add("active");
     state.mode = btn.dataset.mode;
     renderTopics();
-    saveLastView({ name: "category", subjectId: state.currentSubject, categoryId: state.currentCategory, mode: state.mode });
+    const view = { name: "category", subjectId: state.currentSubject, categoryId: state.currentCategory, mode: state.mode };
+    // Verlaufseintrag mitziehen, sonst holt "Zurück" einen alten Modus (z. B. nach Reload im Quiz)
+    history.replaceState(view, "");
+    saveLastView(view);
   });
 });
 
