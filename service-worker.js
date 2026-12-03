@@ -1,4 +1,4 @@
-const CACHE_NAME = "rolle-im-betrieb-v50";
+const CACHE_NAME = "rolle-im-betrieb-v51";
 const ASSETS = [
   "./",
   "./index.html",
@@ -18,7 +18,8 @@ const ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    // cache: "reload" am Browser-Cache vorbei, sonst landet bei GitHub Pages (max-age=600) die alte Datei im neuen Cache
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS.map((u) => new Request(u, { cache: "reload" }))))
   );
   self.skipWaiting();
 });
@@ -36,7 +37,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   event.respondWith(
     caches.match(event.request).then((cached) => {
-      const network = fetch(event.request)
+      const network = fetch(event.request, { cache: "no-cache" })
         .then((response) => {
           if (response && response.status === 200) {
             const copy = response.clone();
