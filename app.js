@@ -281,6 +281,9 @@ function updateModeAvailability() {
       document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === "quiz"));
     }
   });
+  // Kategorie nur mit Lernseiten (z. B. Recht-II-Klausur): direkt im Lernen-Modus öffnen statt leerer Quizliste
+  const hasQuiz = TOPICS.some(t => t.category === state.currentCategory && QUESTIONS.some(q => q.topic === t.id));
+  if (state.mode === "quiz" && !hasQuiz && availability.learn) { state.mode = "learn"; setActiveMode("learn"); }
 }
 
 function topicStats(topicId) {
@@ -412,8 +415,8 @@ function renderCategoryView(subjectId, categoryId, mode) {
   }
   $("#categoryTitle").textContent = CATEGORIES.find(c => c.id === categoryId)?.title || "";
   showView("#view-category");
-  renderTopics();
   updateModeAvailability();
+  renderTopics();
   saveLastView({ name: "category", subjectId, categoryId, mode: state.mode });
 }
 
