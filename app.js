@@ -109,7 +109,10 @@ function renderSubjects() {
 // ---------- Category list rendering ----------
 function renderCategories() {
   const grid = $("#categoryGrid");
+  const doneGrid = $("#doneGrid");
   grid.innerHTML = "";
+  doneGrid.innerHTML = "";
+  // done: true = Test geschrieben, Kategorie wandert eingeklappt unter die Zusammenfassungen
   CATEGORIES.filter(c => c.subject === state.currentSubject).forEach(c => {
     const topicCount = TOPICS.filter(t => t.category === c.id).length;
     const card = document.createElement("div");
@@ -122,10 +125,11 @@ function renderCategories() {
       </div>
     `;
     card.addEventListener("click", () => goToCategory(c.id));
-    grid.appendChild(card);
+    (c.done ? doneGrid : grid).appendChild(card);
   });
+  $("#doneSection").classList.toggle("hidden", !doneGrid.children.length);
   const summaries = SUMMARIES.filter(s => s.subject === state.currentSubject);
-  if (!grid.children.length && !summaries.length) grid.innerHTML = '<p class="meta">Noch keine Inhalte. Kommen, sobald es Unterlagen gibt.</p>';
+  if (!grid.children.length && !doneGrid.children.length && !summaries.length) grid.innerHTML = '<p class="meta">Noch keine Inhalte. Kommen, sobald es Unterlagen gibt.</p>';
 
   $("#summarySection").classList.toggle("hidden", !summaries.length);
   const list = $("#summaryList");

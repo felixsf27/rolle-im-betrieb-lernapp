@@ -694,6 +694,8 @@ textarea.line-input { resize: vertical; min-height: 48px; }
 /* ---------- Tageszusammenfassungen: schlichter Lesetext, keine Karten ---------- */
 .summary-heading { font-size: 1.05rem; margin: 28px 0 6px; }
 .summary-list { display: flex; flex-direction: column; }
+.done-section > summary { cursor: pointer; color: var(--muted); min-height: 32px; }
+.done-section .subject-list { margin-top: 8px; opacity: 0.85; }
 .summary-link {
   display: flex; gap: 12px; align-items: baseline; text-align: left;
   background: none; border: none; border-bottom: 1px solid var(--border);

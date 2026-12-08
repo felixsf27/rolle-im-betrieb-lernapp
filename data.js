@@ -10,7 +10,7 @@ const SUBJECTS = [
   { id: "rewe-m4", title: "M4 Rechnungswesen", icon: "🧮", archived: true },
   { id: "recht-2", title: "M5 Recht II", icon: "⚖️" },
   { id: "englisch", title: "M15 Englisch", icon: "🇬🇧" },
-  { id: "kommunikation", title: "Kommunikation", icon: "💬", archived: true },
+  { id: "kommunikation", title: "Kommunikation", icon: "💬" },
 ];
 
 // Kategorien je Fach – ein Testblock/Themenblock. Neue Kategorie (z. B. für den nächsten Test):
@@ -2471,7 +2471,7 @@ FLASHCARDS.push(
 // Quellen: Skript 01, 02, 04, Anwendungsübung Vier Ohren, Verständnisfragen,
 // Arbeitsblatt Fragetechniken, Fahrrad-Präsentation
 // =====================================================================
-CATEGORIES.push({ id: "kom-test", subject: "kommunikation", title: "Test KW 49: Modelle & Bedarfsermittlung", icon: "💬" });
+CATEGORIES.push({ id: "kom-test", subject: "kommunikation", title: "Test KW 49: Modelle & Bedarfsermittlung", icon: "💬", done: true });
 TOPICS.push(
   { id: "kom-grundlagen", subject: "kommunikation", category: "kom-test", title: "Verbal & nonverbal", icon: "🙂" },
   { id: "kom-sender", subject: "kommunikation", category: "kom-test", title: "Sender-Empfänger-Modell", icon: "📡" },
