@@ -1,4 +1,4 @@
-const CACHE_NAME = "rolle-im-betrieb-v57";
+const CACHE_NAME = "rolle-im-betrieb-v58";
 const ASSETS = [
   "./",
   "./index.html",
