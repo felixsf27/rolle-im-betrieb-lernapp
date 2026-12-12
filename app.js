@@ -809,7 +809,8 @@ function normalizeText(s) {
 function evaluateOpen(openQ, text) {
   const norm = normalizeText(text);
   const total = openQ.keyPoints.length;
-  const hits = openQ.keyPoints.filter(kp => norm.includes(normalizeText(kp))).length;
+  // "a|b" = eine der Alternativen reicht
+  const hits = openQ.keyPoints.filter(kp => kp.split("|").some(alt => norm.includes(normalizeText(alt)))).length;
   const ratio = total ? hits / total : 0;
   return { pass: ratio >= OPEN_PASS_RATIO, hits, total };
 }
