@@ -3095,7 +3095,7 @@ LEARN.push(
 );
 
 // ===== RECHT II KLAUSUR (Mo 14.12.) =====
-CATEGORIES.push({ id: "r2-klausur", subject: "recht-2", title: "Klausur Mo 14.12.: Was du lernen musst", icon: "📌" });
+CATEGORIES.push({ id: "r2-klausur", subject: "recht-2", title: "Klausur Mo 14.12.: Was du lernen musst", icon: "📌", done: true });
 TOPICS.push(
   {"id": "r2-ueberblick", "subject": "recht-2", "category": "r2-klausur", "title": "Was drankommt", "icon": "📌"},
   {"id": "r2-anbahnung", "subject": "recht-2", "category": "r2-klausur", "title": "Vertragsanbahnung im E-Commerce", "icon": "🛒"},
