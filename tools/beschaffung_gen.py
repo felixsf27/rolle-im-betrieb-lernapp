@@ -409,32 +409,6 @@ for titel, gew, bew, proz, ko in NWA:
           "Gewichtungspunkte × Bewertung je Kriterium, dann addieren.\n\n") + zeilen
          + (f"\n\n{ko} hat zwar die meisten Punkte, erfüllt aber das k.o.-Kriterium nicht und fällt raus. Beste Wahl: {best}." if ko else f"\n\nBeste Wahl: {best} mit den meisten Punkten."))
 
-# ---------------------------------------------------------------- Melde- und Höchstbestand
-BESTAND = [
-    # name, täglicher Absatz, Lieferzeit, Mindestbestand (Stück) oder (Tage,), Bestellmenge, aktueller Bestand
-    ("Druckerpapier", 40, 8, 160, 1200, 900),
-    ("Kaffeekapseln", 250, 5, (4,), 5000, 4000),
-    ("Fahrradhelme", 12, 15, 60, 400, 380),
-    ("Laufsocken", 75, 10, (6,), 2000, 1800),
-    ("Duschgel", 90, 7, 270, 2500, 2000),
-    ("Ladegeräte", 30, 12, (5,), 900, 700),
-]
-for name, tag, lz, mind, menge, akt in BESTAND:
-    mind_st = tag * mind[0] if isinstance(mind, tuple) else mind
-    meld = tag * lz + mind_st
-    hoechst = mind_st + menge
-    tage = D(akt - meld) / tag
-    mind_txt = f"Mindestbestand soll für {mind[0]} Tage reichen" if isinstance(mind, tuple) else f"Mindestbestand {mind} Stück"
-    calc("bs-bestand", (f"Artikel: {name}\nTäglicher Absatz {tag} Stück · Lieferzeit {lz} Tage · {mind_txt} · Bestellmenge {de(menge, 0)} Stück · aktueller Bestand {de(akt, 0)} Stück\n\n"
-                        "Berechne Meldebestand und Höchstbestand. In wie vielen Tagen muss bestellt werden?"),
-         ([F("Mindestbestand", mind_st, "Stück")] if isinstance(mind, tuple) else [])
-         + [F("Meldebestand", meld, "Stück"), F("Höchstbestand", hoechst, "Stück"), F("Tage bis zur Bestellung", r2(tage), "Tage", "0.1")],
-         ((f"Erst den Mindestbestand: {tag} × {mind[0]} Tage = {mind_st} Stück.\n" if isinstance(mind, tuple) else "")
-          + f"Meldebestand = täglicher Absatz × Lieferzeit + Mindestbestand = {tag} × {lz} + {mind_st} = {de(meld, 0)} Stück\n"
-          f"Höchstbestand = Mindestbestand + Bestellmenge = {mind_st} + {de(menge, 0)} = {de(hoechst, 0)} Stück\n"
-          f"Bestellzeitpunkt: ({de(akt, 0)} − {de(meld, 0)}) ÷ {tag} = {de(tage, 1)} Tage, dann ist der Meldebestand erreicht."
-          + ("\nFalle: Der Mindestbestand steht nicht als Zahl da, sondern in Tagen." if isinstance(mind, tuple) else "")))
-
 # ---------------------------------------------------------------- Lagerkennziffern
 KZ_KONTEN = [
     # AB, EB, Aufwendungen für Waren, Bezugskosten, Zinssatz
@@ -448,17 +422,15 @@ for name, ab, eb, aw, bezk, zins in KZ_KONTEN:
     dlb = D(ab + eb) / 2
     luh = r2(we / dlb)
     dld = r2(D(360) / luh)
-    lz = (zins * dld / 360).quantize(D("0.001"), ROUND_HALF_UP)
     mehr = eb > ab
-    calc("bs-kennziffern", (f"{name}: Warenanfangsbestand {eur(ab)} · Warenendbestand {eur(eb)} · Aufwendungen für Waren {eur(aw)} · Bezugskosten {eur(bezk)} · Marktzinssatz {de(zins, 0)} %\n\n"
-                            "Berechne Wareneinsatz, durchschnittlichen Lagerbestand, Umschlagshäufigkeit (2 Nachkommastellen), Lagerdauer (1 Nachkommastelle) und Lagerzinssatz (3 Nachkommastellen)."),
-         [F("Wareneinsatz", we), F("Ø Lagerbestand", dlb), F("Umschlagshäufigkeit", luh, "mal", "0.02"), F("Ø Lagerdauer", dld, "Tage", "0.2"), F("Lagerzinssatz", lz, "%", "0.005")],
+    calc("bs-kennziffern", (f"{name}: Warenanfangsbestand {eur(ab)} · Warenendbestand {eur(eb)} · Aufwendungen für Waren {eur(aw)} · Bezugskosten {eur(bezk)}\n\n"
+                            "Berechne Wareneinsatz, durchschnittlichen Lagerbestand, Umschlagshäufigkeit (2 Nachkommastellen) und Lagerdauer (1 Nachkommastelle)."),
+         [F("Wareneinsatz", we), F("Ø Lagerbestand", dlb), F("Umschlagshäufigkeit", luh, "mal", "0.02"), F("Ø Lagerdauer", dld, "Tage", "0.2")],
          (f"Wareneinsatz = Aufwendungen für Waren + Bezugskosten {'− Bestandsmehrung' if mehr else '+ Bestandsminderung'} = {eur(aw)} + {eur(bezk)} {'−' if mehr else '+'} {eur(abs(ab - eb))} = {eur(we)}\n"
           f"(gleich: AB + Einkäufe − EB = {eur(ab)} + {eur(aw + bezk)} − {eur(eb)})\n"
           f"Ø Lagerbestand = ({eur(ab)} + {eur(eb)}) ÷ 2 = {eur(dlb)}\n"
           f"Umschlagshäufigkeit = {eur(we)} ÷ {eur(dlb)} = {de(luh)}\n"
-          f"Lagerdauer = 360 ÷ {de(luh)} = {de(dld, 1)} Tage\n"
-          f"Lagerzinssatz = {de(zins, 0)} × {de(dld, 1)} ÷ 360 = {de(lz, 3)} % (oder {de(zins, 0)} ÷ {de(luh)})"
+          f"Lagerdauer = 360 ÷ {de(luh)} = {de(dld, 1)} Tage"
           + ("\nHier ist der Endbestand größer: Es wurde mehr eingekauft als verkauft, die Bestandsmehrung wird abgezogen." if mehr else "")))
 
 KZ_MONATE = [
@@ -470,7 +442,7 @@ for name, ab, summe12, absatz, zins in KZ_MONATE:
     dlb = r2(D(ab + summe12) / 13)
     luh = r2(D(absatz) / dlb)
     dld = r2(D(360) / luh)
-    calc("bs-kennziffern", (f"{name}: Jahresanfangsbestand {de(ab, 0)} · Summe der 12 Monatsendbestände {de(summe12, 0)} · Jahresabsatz {de(absatz, 0)} · Zinssatz {de(zins, 0)} %\n\n"
+    calc("bs-kennziffern", (f"{name}: Jahresanfangsbestand {de(ab, 0)} · Summe der 12 Monatsendbestände {de(summe12, 0)} · Jahresabsatz {de(absatz, 0)}\n\n"
                             "Berechne Ø Lagerbestand (2 Nachkommastellen), Umschlagshäufigkeit (2) und Lagerdauer (1) mengenmäßig."),
          [F("Ø Lagerbestand", dlb, "Stück", "0.02"), F("Umschlagshäufigkeit", luh, "mal", "0.02"), F("Ø Lagerdauer", dld, "Tage", "0.2")],
          (f"Ø Lagerbestand = (Jahresanfangsbestand + 12 Monatsendbestände) ÷ 13 = ({de(ab, 0)} + {de(summe12, 0)}) ÷ 13 = {de(dlb)}\n"
@@ -556,18 +528,6 @@ Q("Ein Angebot erfüllt ein k.o.-Kriterium nicht, hat aber die meisten Punkte. W
    "Seine Punkte werden einfach halbiert und neu verglichen", "Es wird nur genommen, wenn es auch das billigste ist"], [0])
 Q("Was bedeutet in der Nutzwertanalyse die Bewertung 3?",
   ["Das Kriterium wird voll erfüllt", "Das Kriterium wird gut erfüllt", "Das Kriterium wird kaum erfüllt", "Das Kriterium ist ein k.o.-Kriterium"], [0])
-Q("Wie wird der Meldebestand berechnet?",
-  ["Täglicher Absatz × Lieferzeit + Mindestbestand", "Mindestbestand + Bestellmenge",
-   "Täglicher Absatz × Lieferzeit − Mindestbestand", "Bestellmenge ÷ 2 + Mindestbestand"], [0])
-Q("Wie wird der Höchstbestand berechnet?",
-  ["Mindestbestand + Bestellmenge", "Täglicher Absatz × Lieferzeit + Mindestbestand",
-   "Meldebestand + Mindestbestand", "Bestellmenge × Lieferzeit in Tagen"], [0])
-Q("Wann ist der Bestellzeitpunkt erreicht?",
-  ["Am Tag, an dem der Meldebestand erreicht ist", "Am Tag, an dem der Mindestbestand erreicht ist",
-   "Wenn das Lager vollständig leer geworden ist", "Immer am Monatsanfang, egal wie viel da ist"], [0])
-Q("Wofür ist der Mindestbestand da?",
-  ["Als Reserve für Notfälle, z. B. bei Lieferverzug", "Als Menge, ab der neu bestellt werden muss",
-   "Als größte Menge, die ins Lager passen darf", "Als Menge, die jeden Tag verkauft wird"], [0])
 Q("Wie wirkt eine hohe Lagerumschlagshäufigkeit?",
   ["Weniger gebundenes Kapital und kürzere Lagerdauer", "Mehr gebundenes Kapital und längere Lagerdauer",
    "Höherer Lagerzinssatz und mehr Lagerrisiko", "Längere Lagerdauer, aber geringere Lagerkosten"], [0])
@@ -581,7 +541,55 @@ Q("Was passiert mit der optimalen Bestellmenge, wenn der Einkaufspreis steigt?",
   ["Sie sinkt, weil das Lagern teurer wird", "Sie steigt, weil man mehr Rabatt bekommt",
    "Sie bleibt gleich, der Preis ist egal", "Sie verdoppelt sich mit dem Preis"], [0])
 
+Q("Was ist das Ziel der Warenwirtschaft?",
+  ["Richtige Ware, richtige Menge, rechte Zeit, richtiger Preis und Ort",
+   "Möglichst große Mengen einkaufen, damit Mengenrabatte sicher sind",
+   "Immer beim billigsten Lieferanten kaufen, egal zu welcher Zeit",
+   "Das Lager immer ganz voll halten, damit nie etwas ausverkauft ist"], [0])
+Q("Was passiert, wenn Ware zu früh oder in zu großen Mengen auf Lager liegt?",
+  ["Hohe Lagerkosten und viel gebundenes Kapital", "Kunden fragen nach, aber die Ware ist nicht da",
+   "Die Bestellkosten steigen, weil öfter bestellt wird", "Der Lieferant gibt automatisch einen Mengenrabatt"], [0])
+Q("Was passiert, wenn eine gefragte Ware nicht vorrätig ist?",
+  ["Der Verkauf entgeht, der Gewinn geht verloren", "Die Lagerkosten steigen durch das volle Lager",
+   "Das gebundene Kapital im Lager steigt stark", "Die Bestellkosten im Jahr sinken auf null"], [0])
+Q("Was bedeutet Just in time?",
+  ["Die Ware kommt erst, wenn sie gebraucht wird, fast ohne Lager",
+   "Die Ware wird auf Vorrat gekauft, solange der Preis niedrig ist",
+   "Die Ware wird immer pünktlich zum Monatsanfang geliefert",
+   "Die Ware wird erst bezahlt, wenn sie verkauft worden ist"], [0])
+Q("Was ist ein Nachteil von Just in time?",
+  ["Man ist stark von pünktlichen Lieferanten abhängig", "Im Lager ist dauerhaft sehr viel Kapital gebunden",
+   "Die Lagerkosten steigen durch große Vorräte stark", "Man braucht ein besonders großes eigenes Lager"], [0])
+Q("Welche Vorteile hat Vorratshaltung? (2 richtig)",
+  ["Sofort lieferbereit, auch bei Nachfrageschwankungen", "Mengenrabatte und Schutz vor Preissteigerungen",
+   "Wenig gebundenes Kapital und niedrige Lagerkosten", "Kein Risiko mehr durch Verderb, Diebstahl oder Mode"], [0, 1], True)
+Q("Welche Bezugsquellen sind Primärquellen? (2 richtig)",
+  ["Lieferantenbesuch", "Probelieferung", "Messekatalog", "Fachzeitschrift"], [0, 1], True)
+Q("Was unterscheidet eine Anfrage von einem Angebot?",
+  ["Die Anfrage ist unverbindlich, das Angebot bindet den Anbieter",
+   "Die Anfrage bindet den Käufer, das Angebot ist unverbindlich",
+   "Beide sind verbindliche Willenserklärungen mit festen Fristen",
+   "Beide sind unverbindlich, erst die Lieferung bindet die Partner"], [0])
+Q("Ist ein Artikel im Online-Shop ein rechtlich bindendes Angebot?",
+  ["Nein, nur eine Aufforderung an den Kunden, selbst zu bestellen",
+   "Ja, weil der Preis und die Lieferzeit genau angegeben sind",
+   "Ja, aber nur für Kunden, die dort schon einmal bestellt haben",
+   "Nein, weil ein Angebot immer schriftlich per Brief kommen muss"], [0])
+Q("Ein Lieferant schickt ein Angebot per E-Mail ohne Frist. Wie lange ist er ungefähr gebunden?",
+  ["Etwa 24 Stunden", "Etwa eine Woche", "Etwa vier Wochen", "Etwa drei Monate"], [0])
+Q("Was bewirkt die Klausel \"solange der Vorrat reicht\" in einem Angebot?",
+  ["Sie schränkt die Bindung des Anbieters an das Angebot ein",
+   "Sie verpflichtet den Käufer, die ganze Menge abzunehmen",
+   "Sie verlängert die Bindungsfrist auf unbestimmte Zeit",
+   "Sie macht aus dem Angebot automatisch eine Bestellung"], [0])
+
 CARDS += [
+    ("Ziel der Warenwirtschaft", "Richtige Ware zur rechten Zeit zum richtigen Preis in der richtigen Menge am richtigen Ort."),
+    ("Zu viel oder zu wenig Lager", "Zu viel oder zu früh: hohe Lagerkosten, gebundenes Kapital. Zu wenig: Nachfrage da, Ware nicht, Gewinn verloren."),
+    ("Just in time gegen Vorratshaltung", "JIT: Lieferung erst bei Bedarf, kaum Lager, abhängig vom Lieferanten. Vorrat: sofort lieferbereit, Mengenrabatt, aber hohe Lagerkosten."),
+    ("Primär- und Sekundärquellen", "Primär: selbst erhoben (Lieferantenbesuch, Anfrage, Probelieferung). Sekundär: schon vorhanden (Kataloge, Verzeichnisse, Fachpresse, IHK)."),
+    ("Anfrage und Angebot", "Anfrage: unverbindlich, keine Willenserklärung. Angebot: Willenserklärung, bindet den Anbieter. Online-Shop, Katalog, Schaufenster sind Anpreisungen."),
+    ("Bindung ohne Frist", "Mündlich/Telefon: solange das Gespräch dauert. Brief: etwa 1 Woche. Fax/Mail: etwa 24 Stunden. Freizeichnung: freibleibend, solange der Vorrat reicht."),
     ("Andler-Formel", "q = Wurzel(2 × Jahresbedarf × Kosten je Bestellung ÷ (Einstandspreis × Lagerkostensatz)). Lagerkostensatz als Dezimalzahl."),
     ("Optimale Bestellmenge", "Menge, bei der Bestellkosten + Lagerkosten zusammen am niedrigsten sind. Im Optimum sind beide gleich hoch."),
     ("Bestellmengen-Tabelle: Spalten", "Anzahl Bestellungen · Bestellmenge (Bedarf ÷ Anzahl) · Ø Lagerbestand (Menge ÷ 2) · Ø Lagerbestand in € · Lagerkosten (× Satz) · Bestellkosten (Anzahl × Kosten) · Gesamtkosten"),
@@ -595,15 +603,15 @@ CARDS += [
     ("Qualitative Kriterien", "Lieferzeit, Zahlungsbedingungen, Qualität, Produkteigenschaften, Umwelt, Image, Erfahrungen, Service, Lieferbedingungen, Marktstellung."),
     ("Nutzwertanalyse: Ablauf", "Kriterien sammeln → gewichten → k.o.-Kriterien festlegen → Angebote bewerten (0 bis 3) → Gewicht × Bewertung → addieren → entscheiden."),
     ("k.o.-Kriterium", "Muss unbedingt erfüllt sein. Ein Angebot ohne dieses Kriterium fällt raus, egal wie viele Punkte es hat."),
-    ("Meldebestand", "Täglicher Absatz × Lieferzeit + Mindestbestand. Bei Erreichen wird bestellt."),
-    ("Höchstbestand", "Mindestbestand + Bestellmenge. Mehr soll nicht im Lager liegen."),
-    ("Mindestbestand", "Eiserne Reserve für Notfälle, aus Erfahrungswerten festgelegt."),
     ("Ø Lagerbestand (Lagerkennziffer)", "(AB + EB) ÷ 2, genauer (Jahresanfangsbestand + 12 Monatsendbestände) ÷ 13"),
-    ("Umschlagshäufigkeit, Lagerdauer, Lagerzins", "LUH = Wareneinsatz ÷ Ø Lagerbestand. DLD = 360 ÷ LUH. Lagerzinssatz = Zinssatz × DLD ÷ 360 = Zinssatz ÷ LUH."),
+    ("Umschlagshäufigkeit und Lagerdauer", "LUH = Wareneinsatz ÷ Ø Lagerbestand (oder Jahresabsatz ÷ Ø Bestand in Stück). DLD = 360 ÷ LUH."),
     ("Wareneinsatz", "AB + Einkäufe (inkl. Bezugskosten) − EB. Rückwärts: Wareneinsatz = LUH × Ø Lagerbestand."),
 ]
 
 OPEN += [
+    {"topic": W, "q": "Vergleiche Just in time und Vorratshaltung: je ein Vorteil und ein Nachteil.",
+     "keyPoints": ["bedarf|gebraucht|kaum lager|wenig lager", "kapital|lagerkosten", "lieferant|pünktlich|abhängig|ausfall", "lieferbereit|rabatt|preissteigerung|sofort"],
+     "sampleAnswer": "Just in time: Die Ware kommt erst, wenn sie gebraucht wird. Vorteil: kaum Lager, wenig gebundenes Kapital, niedrige Lagerkosten. Nachteil: Man ist von pünktlichen Lieferanten abhängig, bei Lieferausfall steht der Verkauf. Vorratshaltung: Vorteil: sofort lieferbereit, Mengenrabatte, Schutz vor Preissteigerungen. Nachteil: hohe Lagerkosten und viel gebundenes Kapital."},
     {"topic": W, "q": "Nenne Gründe, warum ein Unternehmen von der berechneten optimalen Bestellmenge abweichen kann.",
      "keyPoints": ["rabatt|mengenrabatt", "lager|platz|kapazität", "preis|preiserhöhung|preissteigerung", "lieferengpass|lieferzeit|verfügbar|saison|verderb|mode"],
      "sampleAnswer": "Mengenrabatte machen größere Bestellungen günstiger. Das Lager hat nicht genug Platz für große Mengen. Es werden Preiserhöhungen erwartet, also kauft man vorher mehr. Lieferengpässe oder lange Lieferzeiten. Saisonware, verderbliche oder modische Ware sollte nicht lange liegen. Lieferanten verlangen Mindestabnahmemengen."},
@@ -627,10 +635,9 @@ LEARN += [
     {"topic": "bs-andler", "md": "## Die Formel\nq = Wurzel( 2 × Jahresbedarf × Kosten je Bestellung ÷ (Einstandspreis × Lagerkostensatz) )\n\n## So rechnest du\n1. Lagerkostensatz als Dezimalzahl (12 % = 0,12)\n2. Zähler: 2 × Jahresbedarf × Bestellkosten\n3. Nenner: Einstandspreis × Lagerkostensatz\n4. Zähler ÷ Nenner, **dann** die Wurzel\n5. Meist auf ganze Stück aufrunden\n6. Bestellhäufigkeit = Jahresbedarf ÷ q\n\n## Kontrolle\nIm Optimum sind **Lagerkosten = Bestellkosten**. Lagerkosten = q ÷ 2 × Preis × Satz, Bestellkosten = Bedarf ÷ q × Kosten je Bestellung.\n\n## Was die Menge verändert\n| Wenn ... | optimale Menge |\n|---|---|\n| Bestellkosten steigen | steigt |\n| Einstandspreis steigt | sinkt |\n| Lagerkostensatz steigt | sinkt |\n| Jahresbedarf steigt | steigt |"},
     {"topic": "bs-abc", "md": "## Die 5 Schritte\n1. Wert je Artikel = Menge × Preis\n2. Gesamtwert = Summe aller Werte\n3. Absteigend nach Wert sortieren\n4. Anteil = Wert ÷ Gesamtwert × 100, dann kumulieren\n5. Klassen zuordnen\n\n## Klassen\n| Klasse | Wertanteil |\n|---|---|\n| A | ca. 60 bis 80 % (wenige Artikel) |\n| B | ca. 10 bis 25 % |\n| C | ca. 5 bis 15 % (viele Artikel) |\n\n## Warum das Ganze\nA-Güter genau planen, Preise verhandeln, Bestände eng überwachen. C-Güter vereinfacht bestellen, größere Mengen, wenig Aufwand.\n\n## Fallen\n- Nach **Wert** sortieren, nicht nach Menge oder Stückpreis.\n- Grenzen sind Richtwerte. Bei einem Grenzfall kurz begründen."},
     {"topic": "bs-bezug", "md": "## Bezugskalkulation\n| Schritt | |\n|---|---|\n| Listeneinkaufspreis (netto) | |\n| − Lieferantenrabatt | % vom Listenpreis |\n| = Zieleinkaufspreis | |\n| − Lieferantenskonto | % vom Zieleinkaufspreis |\n| = Bareinkaufspreis | |\n| + Bezugskosten | Fracht, Verpackung, Versicherung, Zoll, Provision |\n| = Bezugspreis (Einstandspreis) | |\n\n## Quantitativer Angebotsvergleich\nFür jedes Angebot den Bezugspreis für dieselbe Menge ausrechnen, dann vergleichen.\n\n## Fallen\n- Skonto erst **nach** dem Rabatt.\n- Umsatzsteuer gehört nie dazu.\n- Bezugskosten pauschal oder je Stück? Genau lesen.\n- Der billigste Listenpreis ist nicht automatisch das beste Angebot."},
-    {"topic": "bs-nutzwert", "md": "## Qualitativer Angebotsvergleich\nKriterien, die man nicht in Euro ausdrücken kann: Lieferzeit, Qualität, Service, Image, Umwelt, Zahlungsbedingungen, Erfahrungen mit dem Lieferanten.\n\n## Ablauf\n1. Kriterien sammeln\n2. Gewichten (in % oder Punkten 1 bis 10)\n3. k.o.-Kriterien festlegen\n4. Bewerten: 3 voll, 2 gut, 1 weniger gut, 0 nicht erfüllt\n5. Gewicht × Bewertung\n6. Addieren\n7. Entscheiden\n\n## Beispiel\n| Kriterium (Gewicht) | A |\n|---|---|\n| Anforderungen (25 %) | 3 → 0,75 |\n| Kosten (25 %) | 1 → 0,25 |\n| Produzierbarkeit (15 %) | 2 → 0,30 |\n| Termine (15 %) | 1 → 0,15 |\n| Risiko (20 %) | 3 → 0,60 |\n| **Gesamt** | **2,05** |\n\n## Falle\nWer ein k.o.-Kriterium nicht erfüllt, fällt raus, egal wie viele Punkte."},
-    {"topic": "bs-bestand", "md": "## Die Formeln\n| Begriff | Formel |\n|---|---|\n| Meldebestand | täglicher Absatz × Lieferzeit + Mindestbestand |\n| Höchstbestand | Mindestbestand + Bestellmenge |\n| Tage bis zur Bestellung | (aktueller Bestand − Meldebestand) ÷ täglicher Absatz |\n\n## Begriffe\n- **Mindestbestand:** eiserne Reserve, nur im Notfall anfassen\n- **Meldebestand:** ab hier wird bestellt, er reicht bis die Lieferung kommt\n- **Höchstbestand:** mehr soll nicht im Lager liegen\n\n## Falle\nMindestbestand manchmal in Tagen angegeben (\"reicht für 10 Tage\"), dann erst × täglicher Absatz."},
-    {"topic": "bs-kennziffern", "md": "## Die Formeln\n| Kennziffer | Formel |\n|---|---|\n| Wareneinsatz | AB + Einkäufe (inkl. Bezugskosten) − EB |\n| Ø Lagerbestand | (AB + EB) ÷ 2 oder (AB + 12 Monatsendbestände) ÷ 13 |\n| Umschlagshäufigkeit | Wareneinsatz ÷ Ø Lagerbestand (oder Absatz ÷ Ø Bestand in Stück) |\n| Ø Lagerdauer | 360 ÷ Umschlagshäufigkeit |\n| Lagerzinssatz | Zinssatz × Lagerdauer ÷ 360 = Zinssatz ÷ Umschlagshäufigkeit |\n\n## Fallen\n- Monatswerte: durch **13** teilen.\n- Bestandsminderung (AB > EB) zum Wareneinsatz dazu, Bestandsmehrung abziehen.\n- LUH gegeben, Wareneinsatz gesucht: Wareneinsatz = LUH × Ø Lagerbestand.\n- Hohe Umschlagshäufigkeit ist gut."},
-    {"topic": W, "md": "## Was in der Klausur drankommt\n- Optimale Bestellmenge (Tabelle und Andler-Formel)\n- ABC-Analyse\n- Quantitativer Angebotsvergleich (Bezugspreis)\n- Qualitativer Angebotsvergleich (Nutzwertanalyse)\n- Melde- und Höchstbestand\n- Lagerkennziffern\n\nGerechnet wird von Hand. Theorie kommt eher als Multiple Choice.\n\n## Tipp\nJeden Schritt mit Formel hinschreiben. Dann gibt es bei einem Rechenfehler trotzdem Folgepunkte."},
+    {"topic": "bs-nutzwert", "md": "## Qualitativer Angebotsvergleich\nKriterien, die man nicht in Euro ausdrücken kann: Lieferzeit, Qualität, Service, Image, Umwelt, Zahlungsbedingungen, Erfahrungen mit dem Lieferanten.\n\n**In der Klausur sind Gewichtung und Punkte vorgegeben.** Du rechnest nur: Gewicht × Punkte, addieren, entscheiden.\n\n## Ablauf\n1. Kriterien sammeln\n2. Gewichten (in % oder Punkten 1 bis 10)\n3. k.o.-Kriterien festlegen\n4. Bewerten: 3 voll, 2 gut, 1 weniger gut, 0 nicht erfüllt\n5. Gewicht × Bewertung\n6. Addieren\n7. Entscheiden\n\n## Beispiel\n| Kriterium (Gewicht) | A |\n|---|---|\n| Anforderungen (25 %) | 3 → 0,75 |\n| Kosten (25 %) | 1 → 0,25 |\n| Produzierbarkeit (15 %) | 2 → 0,30 |\n| Termine (15 %) | 1 → 0,15 |\n| Risiko (20 %) | 3 → 0,60 |\n| **Gesamt** | **2,05** |\n\n## Falle\nWer ein k.o.-Kriterium nicht erfüllt, fällt raus, egal wie viele Punkte."},
+    {"topic": "bs-kennziffern", "md": "## Die Formeln\n| Kennziffer | Formel |\n|---|---|\n| Wareneinsatz | AB + Einkäufe (inkl. Bezugskosten) − EB |\n| Ø Lagerbestand | (AB + EB) ÷ 2 oder (AB + 12 Monatsendbestände) ÷ 13 |\n| Umschlagshäufigkeit | Wareneinsatz ÷ Ø Lagerbestand (oder Absatz ÷ Ø Bestand in Stück) |\n| Ø Lagerdauer | 360 ÷ Umschlagshäufigkeit |\n\n## Fallen\n- Monatswerte: durch **13** teilen.\n- Bestandsminderung (AB > EB) zum Wareneinsatz dazu, Bestandsmehrung abziehen.\n- LUH gegeben, Wareneinsatz gesucht: Wareneinsatz = LUH × Ø Lagerbestand.\n- Hohe Umschlagshäufigkeit ist gut."},
+    {"topic": W, "md": "## Klausur\n**Di 15.12.2026, 10 bis 12 Uhr.** Handschriftlich, kein Excel. Theorie zum großen Teil zum Ankreuzen.\n\n## Kommt dran (Fragestunde 14.12.)\n- **Warenwirtschaft:** Ziel, Mengenplanung, Bezugsquellen, zu viel oder zu wenig Lager, Just in time gegen Vorratshaltung\n- **Anfrage und Angebot** unterscheiden, wichtige Punkte im Angebot\n- **Optimale Bestellmenge:** Tabelle und Andler-Formel\n- **ABC-Analyse:** wozu und wie\n- **Angebotsvergleich:** quantitativ (Einstandspreis, Schwerpunkt) und qualitativ (Nutzwertanalyse, Gewichtung und Punkte vorgegeben)\n- **Lagerkennziffern:** Ø Lagerbestand, Umschlagshäufigkeit, Ø Lagerdauer\n\n## Warenwirtschaft\n- **Ziel:** die richtige Ware zur rechten Zeit zum richtigen Preis in der richtigen Menge am richtigen Ort.\n- **Zu viel oder zu früh auf Lager:** hohe Lagerkosten, viel Kapital gebunden.\n- **Zu wenig auf Lager:** Kunde will kaufen, Ware fehlt, der Gewinn geht verloren.\n- **Mengenplanung:** große Mengen selten (wenig Bestellkosten, hohe Lagerkosten) oder kleine Mengen oft (umgekehrt). Ziel ist die kleinste Summe, also die optimale Bestellmenge.\n- **Vorratshaltung:** Ware liegt auf Lager. Sofort lieferbereit, Mengenrabatt, Schutz vor Preissteigerung, aber hohe Lagerkosten.\n- **Just in time:** Ware kommt erst, wenn sie gebraucht wird. Kaum Lager, wenig gebundenes Kapital, aber abhängig von pünktlichen Lieferanten.\n- **Bezugsquellen:** Primärquellen sind selbst erhoben (Lieferantenbesuch, Anfrage, Probelieferung, Betriebsbesichtigung). Sekundärquellen gibt es schon (Kataloge, Messekataloge, Verzeichnisse, Fachpresse, IHK).\n\n## Anfrage und Angebot\n| Anfrage | Angebot |\n|---|---|\n| Käufer fragt nach Preis und Bedingungen | Verkäufer sagt, zu welchen Bedingungen er liefert |\n| unverbindlich, keine Willenserklärung | Willenserklärung, bindet den Anbieter |\n\n- **Form:** keine Vorschrift (schriftlich, mündlich, telefonisch).\n- **Bindung ohne Frist:** mündlich oder am Telefon nur während des Gesprächs, Brief etwa 1 Woche, Fax oder Mail etwa 24 Stunden.\n- **Freizeichnung** schränkt die Bindung ein: \"freibleibend\", \"solange der Vorrat reicht\", \"Preisänderung vorbehalten\".\n- **Kein Angebot, sondern Anpreisung:** Prospekt, Katalog, Schaufenster, Artikel im Online-Shop.\n- **Inhalt:** Art und Güte, Menge, Preis, Preisabzüge (Rabatt, Bonus, Skonto), Lieferbedingungen und Lieferzeit, Zahlungsbedingungen, Eigentumsvorbehalt, Erfüllungsort, Gerichtsstand.\n- **Bindung erlischt:** Ablehnung, Bestellung kommt zu spät, Bestellung weicht vom Angebot ab, rechtzeitiger Widerruf.\n\n## Tipp\nJeden Schritt mit Formel hinschreiben. Dann gibt es bei einem Rechenfehler trotzdem Folgepunkte."},
 ]
 
 TOPICS = [
@@ -640,7 +647,6 @@ TOPICS = [
     ("bs-abc", "ABC-Analyse", "🔤", False),
     ("bs-bezug", "Bezugspreis und Angebotsvergleich", "💶", False),
     ("bs-nutzwert", "Nutzwertanalyse", "⚖️", False),
-    ("bs-bestand", "Melde- und Höchstbestand", "📦", False),
     ("bs-kennziffern", "Lagerkennziffern", "🔁", False),
     (S, "Sammelaufgaben mit Lösung", "📄", True),
 ]
@@ -665,7 +671,7 @@ assert round(andler(15000, 40, D("20"), D("0.10")), 2) == 774.60
 block = "\n".join([
     START,
     "// M2.2 BESCHAFFUNG: KLAUSUR (Woche ab 14.12.). Erzeugt von tools/beschaffung_gen.py, nicht von Hand ändern.",
-    f'CATEGORIES.push({{ id: "{CAT}", subject: "beschaffung", title: "Klausur: Rechnen (Woche ab 14.12.)", icon: "📦" }});',
+    f'CATEGORIES.push({{ id: "{CAT}", subject: "beschaffung", title: "Klausur Di 15.12., 10 bis 12 Uhr", icon: "📦" }});',
     "TOPICS.push(\n" + js([{"id": t, "subject": "beschaffung", "category": CAT, "title": ti, "icon": ic, **({"ordered": True} if o else {})} for t, ti, ic, o in TOPICS]) + "\n);",
     "LEARN.push(\n" + js(LEARN) + "\n);",
     "CALCS.push(\n" + js(CALCS) + "\n);",
